@@ -23,6 +23,7 @@ async function go(href,push=true,y=0){
   document.title=doc.title; root.style.cssText=doc.documentElement.style.cssText;
   $('link[rel=canonical]').href=doc.querySelector('link[rel=canonical]').href;
   $('.top nav').replaceWith(doc.querySelector('.top nav'));
+  $$('.tabs a').forEach((l,i)=>{const on=doc.querySelectorAll('.tabs a')[i].hasAttribute('aria-current');on?l.setAttribute('aria-current','page'):l.removeAttribute('aria-current')});
   $('main').focus({preventScroll:true}); wire(); paint(); scrollTo(0,y);
   if(u.hash&&!y) $(u.hash)?.scrollIntoView();
 }
@@ -31,11 +32,12 @@ function wire(){
   const at=new URLSearchParams(location.search).get('t'), main=$('.hero .play');
   if(at&&main) catalog.then(()=>{const [m]=main.dataset.play.split('/'), a=A.find(x=>x.slug===m); main.dataset.play=m+'/'+Math.max(0,a.tracks.findLastIndex(x=>x.s<=+at))});
   const q=$('#q'); if(!q) return;
-  const items=$$('[data-s]');
+  const items=$$('[data-s]'), tiles=$('.browse');
   const run=()=>{
     const w=q.value.toLowerCase().trim().split(/\s+/).filter(Boolean); let n=0;
-    items.forEach(i=>{const ok=w.every(x=>i.dataset.s.includes(x));i.hidden=!ok;n+=ok});
-    $('#none').hidden=n>0;
+    items.forEach(i=>{const ok=(w.length>0||!tiles)&&w.every(x=>i.dataset.s.includes(x));i.hidden=!ok;n+=ok});
+    if(tiles) tiles.hidden=w.length>0;
+    $('#none').hidden=n>0||!w.length;
   };
   q.value=new URLSearchParams(location.search).get('q')||'';
   q.oninput=()=>{run();const u=url(location.href);q.value?u.searchParams.set('q',q.value):u.searchParams.delete('q');history.replaceState(null,'',u)};
@@ -48,7 +50,7 @@ const dock=matchMedia('(max-width:1100px) and (min-height:501px),(max-width:699p
 const isFull=()=>root.classList.contains('full');
 function full(on){
   root.classList.toggle('full',on); $('.player').style.transform='';
-  for(const s of ['.top','main','footer']) $(s).inert=on;
+  for(const s of ['.top','main','footer','.tabs']) $(s).inert=on;
   if(on){lines[line]?.el.classList.remove('cur');line=-1;touched=0;$('#close').focus({preventScroll:true})}
   else $('#size').focus({preventScroll:true});
 }
@@ -69,6 +71,16 @@ $('#share').onclick=()=>{
   p.addEventListener('touchmove',e=>{if(y0===null) return;dy=e.touches[0].clientY-y0;if(isFull()) p.style.transform=dy>0?`translateY(${dy}px)`:''},{passive:true});
   p.addEventListener('touchend',()=>{if(y0===null) return;y0=null;if(isFull()&&dy>90) shut();else{p.style.transform='';if(!isFull()&&dy<-40) open()}});
   p.addEventListener('touchcancel',()=>{y0=null;p.style.transform=''});
+}
+
+/* ---------- install: Android offers its own prompt, iPhone needs the Share menu ---------- */
+{ let ask=null; const sheet=$('#install');
+  if(matchMedia('(display-mode:standalone)').matches||navigator.standalone) root.classList.add('app');
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)) root.classList.add('ios');
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+  addEventListener('appinstalled',()=>root.classList.add('app'));
+  $('#get').onclick=()=>{if(ask){ask.prompt();ask=null}else sheet.showModal()};
+  sheet.onclick=e=>{if(e.target===sheet) sheet.close()};
 }
 
 /* ---------- player ---------- */
