@@ -4,7 +4,7 @@ const root=document.documentElement, body=document.body;
 const PLAY='M7 4.5v15l12.5-7.5z', PAUSE='M7 5h3.6v14H7zM13.4 5H17v14h-3.6z';
 const fmt=n=>{n=Math.max(0,Math.floor(n));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let A=null, cur=null, yt=null, ready=false, drag=false, hold=0, words={}, lines=[], line=-1, touched=0;
+let A=null, cur=null, last=null, yt=null, ready=false, drag=false, hold=0, words={}, lines=[], line=-1, touched=0;
 const catalog=fetch(root.dataset.catalog).then(r=>r.json()).then(d=>A=d);
 
 /* ---------- pages: links swap the content so the music keeps playing ---------- */
@@ -52,7 +52,7 @@ function full(on){
   root.classList.toggle('full',on); $('.player').style.transform='';
   for(const s of ['.top','main','footer','.tabs']) $(s).inert=on;
   if(on){lines[line]?.el.classList.remove('cur');line=-1;touched=0;$('#close').focus({preventScroll:true})}
-  else $('#size').focus({preventScroll:true});
+  else $('#pp').focus({preventScroll:true});
 }
 /* The open player has its own history entry, so the phone's back button closes it */
 function open(){if(isFull()||!dock.matches) return;history.replaceState({y:scrollY},'');history.pushState({full:1},'');full(true)}
@@ -67,11 +67,36 @@ $('#share').onclick=()=>{
 };
 { /* swipe down to close, swipe up on the small player to open */
   let y0=null, dy=0; const p=$('.player');
-  p.addEventListener('touchstart',e=>{y0=dock.matches&&e.touches.length===1&&!e.target.closest('input,.sing')?e.touches[0].clientY:null;dy=0},{passive:true});
+  p.addEventListener('touchstart',e=>{y0=dock.matches&&e.touches.length===1&&!e.target.closest('input,.sing,#grip')?e.touches[0].clientY:null;dy=0},{passive:true});
   p.addEventListener('touchmove',e=>{if(y0===null) return;dy=e.touches[0].clientY-y0;if(isFull()) p.style.transform=dy>0?`translateY(${dy}px)`:''},{passive:true});
   p.addEventListener('touchend',()=>{if(y0===null) return;y0=null;if(isFull()&&dy>90) shut();else{p.style.transform='';if(!isFull()&&dy<-40) open()}});
   p.addEventListener('touchcancel',()=>{y0=null;p.style.transform=''});
 }
+
+/* ---------- small player: drag the video by its handle; it settles on the nearer side ---------- */
+{ const box=$('.screen'), grip=$('#grip'); let g=null;
+  grip.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button')||isFull()) return;
+    const r=box.getBoundingClientRect(); g={x:e.clientX,y:e.clientY,l:r.left,t:r.top,w:r.width,h:r.height,vx:0,px:e.clientX,at:e.timeStamp};
+    grip.setPointerCapture(e.pointerId); box.classList.add('held');
+  });
+  grip.addEventListener('pointermove',e=>{
+    if(!g) return;
+    const dt=e.timeStamp-g.at; if(dt>0){g.vx=(e.clientX-g.px)/dt;g.px=e.clientX;g.at=e.timeStamp}
+    const l=Math.min(innerWidth-g.w-8,Math.max(8,g.l+e.clientX-g.x)), floor=$('.ctl').getBoundingClientRect().top-8-g.h, t=Math.min(floor,Math.max(8,g.t+e.clientY-g.y));
+    g.end=l; box.style.setProperty('--vr',innerWidth-g.w-l+'px'); box.style.setProperty('--vb',innerHeight-g.h-t+'px');
+  });
+  const drop=()=>{
+    if(!g) return; box.classList.remove('held');
+    if(g.end!==undefined){box.classList.toggle('left',g.end+g.vx*180+g.w/2<innerWidth/2);box.style.removeProperty('--vr')}
+    g=null;
+  };
+  for(const n of ['pointerup','pointercancel']) grip.addEventListener(n,drop);
+}
+$('#stop').onclick=()=>{
+  if(ready) yt.stopVideo();
+  cur=null; body.classList.remove('live'); state(false); paint();
+};
 
 /* ---------- install: Android offers its own prompt, iPhone needs the Share menu ---------- */
 { let ask=null; const sheet=$('#install');
@@ -105,7 +130,7 @@ async function sing(){
   const a=A[cur.a], n=cur.n, box=$('#sing'); lines=[]; line=-1; $('#lineNow').hidden=true; box.replaceChildren(); box.scrollTop=0;
   words[a.slug]??=fetch('/data/'+a.slug+'.json').then(r=>r.json()).catch(()=>[]);
   const w=(await words[a.slug])[n]||[];
-  if(A[cur.a]!==a||cur.n!==n) return;
+  if(!cur||A[cur.a]!==a||cur.n!==n) return;
   if(!w.length){const p=document.createElement('p');p.textContent='No words in this one. Just listen.';box.append(p);return}
   lines=w.map(([t,x])=>{const el=document.createElement(t===null?'p':'button');el.textContent=x;if(t!==null)el.onclick=()=>jump(t);box.append(el);return{t,el}});
 }
@@ -122,7 +147,7 @@ for(const e of ['wheel','touchmove']) $('#sing').addEventListener(e,()=>touched=
 
 async function play(a,n){
   if(!A) await catalog;
-  const same=cur&&cur.a===a; cur={a,n}; body.classList.add('live');
+  const same=cur&&cur.a===a; cur=last={a,n}; body.classList.add('live');
   const s=A[a].tracks[n].s; hold=Date.now()+1500; say(''); paint(); bar(0); sing();
   if(!yt) return boot();
   if(!ready) return;
@@ -131,12 +156,13 @@ async function play(a,n){
 /* YouTube loads only after the first press on play */
 function boot(){
   yt=true;
-  const start=()=>A[cur.a].tracks[cur.n].s;
+  const start=()=>A[last.a].tracks[last.n].s;
   window.onYouTubeIframeAPIReady=()=>{
-    const v=A[cur.a].video, s=start();
+    const v=A[last.a].video, s=start();
     yt=new YT.Player('yt',{videoId:v,playerVars:{autoplay:1,start:s,playsinline:1,rel:0},events:{
-      onReady(){ready=true;A[cur.a].video!==v||start()!==s?yt.loadVideoById({videoId:A[cur.a].video,startSeconds:start()}):yt.playVideo()},
+      onReady(){ready=true;if(!cur) return yt.stopVideo();A[cur.a].video!==v||start()!==s?yt.loadVideoById({videoId:A[cur.a].video,startSeconds:start()}):yt.playVideo()},
       onStateChange(e){
+        if(!cur) return;
         if(e.data===1||e.data===2) state(e.data===1);
         if(e.data===0){state(false);play((cur.a+1)%A.length,0)}
       },
@@ -150,7 +176,7 @@ function boot(){
 function jump(t){hold=Date.now()+700;if(ready){yt.seekTo(t,true);yt.playVideo();follow(t);bar(t-A[cur.a].tracks[cur.n].s)}}
 /* The mix runs on by itself, so the highlighted song and line follow the clock */
 setInterval(()=>{
-  if(!ready||drag||Date.now()<hold) return;
+  if(!cur||!ready||drag||Date.now()<hold) return;
   const t=yt.getCurrentTime(), tr=A[cur.a].tracks;
   let n=tr.findIndex(x=>t<x.e); if(n<0) n=tr.length-1;
   if(n!==cur.n){cur.n=n;paint();sing()}
