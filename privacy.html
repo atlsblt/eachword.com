@@ -9,6 +9,7 @@
 <link rel="icon" href="/static/icon-96.png" type="image/png" sizes="96x96">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="manifest" href="/site.webmanifest">
+<meta name="application-name" content="B4Echo"><meta name="apple-mobile-web-app-title" content="B4Echo"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="apple-touch-icon" href="/static/icon-180.png">
 <meta property="og:site_name" content="B4Echo"><meta property="og:type" content="website">
 <meta property="og:title" content="Privacy | B4Echo"><meta property="og:description" content="How this website handles data and YouTube playback.">
@@ -17,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0E1014">
 <link rel="preload" href="/static/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/site.css?v=49ef0534">
+<link rel="stylesheet" href="/static/site.css?v=9862f302">
 
 </head>
 <body>
@@ -31,6 +32,8 @@
 <h2>Contact</h2><p>Message B4Echo on <a href="https://www.instagram.com/b4echo/" target="_blank" rel="noopener">Instagram</a>.</p></div>
 </main>
 <footer><div class="wrap"><span>© 2026 B4Echo. All rights reserved.</span><a href="https://www.youtube.com/@B4Echo" target="_blank" rel="me noopener">YouTube</a><a href="https://www.instagram.com/b4echo/" target="_blank" rel="me noopener">Instagram</a><a href="https://www.tiktok.com/@b4echo.music" target="_blank" rel="me noopener">TikTok</a><a href="/privacy">Privacy</a></div></footer>
+<nav class="tabs" aria-label="App"><a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.500 12 4l8 6.500V20h-5.500v-5.500h-5V20H4z"/></svg>Home</a><a href="/search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13M15.500 15.500 21 21"/></svg>Search</a><a href="/songs/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M20 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0"/></svg>Songs</a><button id="get"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/></svg>Install</button></nav>
+<dialog id="install" aria-labelledby="installT"><h2 id="installT">Install B4Echo</h2><ol class="ios"><li>Open this page in Safari.</li><li>Tap Share. On newer iPhones it is behind the ••• button.</li><li>Choose Add to Home Screen, then tap Add.</li></ol><ol class="other"><li>Open this page in Chrome.</li><li>Tap the ⋮ menu.</li><li>Choose Add to Home screen, then Install.</li></ol><form method="dialog"><button class="play">Got it</button></form></dialog>
 <aside class="player" aria-label="Player">
 <div class="head"><button id="close" aria-label="Close player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button><p>Playing from mix<b id="from"></b></p><button id="share" aria-label="Share song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M7.500 8L12 3.500 16.500 8M5 13v6.500h14V13"/></svg></button></div>
 <div class="screen"><div id="yt"></div></div>
@@ -38,6 +41,6 @@
 <div class="time"><span id="at">0:00</span><input id="seek" type="range" min="0" max="100" value="0" step="1" aria-label="Position in song"><span id="end">0:00</span></div><p class="msg" id="msg" role="status" hidden></p><a id="lineNow" href="/" hidden></a></div>
 <div class="sing" id="sing" aria-label="Lyrics"></div>
 </aside>
-<script src="/static/site.js?v=fcc41b0f"></script>
+<script src="/static/site.js?v=a89e48c6"></script>
 </body>
 </html>
