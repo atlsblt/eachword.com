@@ -51,6 +51,7 @@ const isFull=()=>root.classList.contains('full');
 function full(on){
   root.classList.toggle('full',on); $('.player').style.transform='';
   for(const s of ['.top','main','footer','.tabs']) $(s).inert=on;
+  if(on) video(true);
   if(on){lines[line]?.el.classList.remove('cur');line=-1;touched=0;$('#close').focus({preventScroll:true})}
   else $('#pp').focus({preventScroll:true});
 }
@@ -93,10 +94,16 @@ $('#share').onclick=()=>{
   };
   for(const n of ['pointerup','pointercancel']) grip.addEventListener(n,drop);
 }
+/* X on the video hides it and pauses: YouTube does not allow sound from a hidden video. Play brings it back. */
+const video=on=>body.classList.toggle('novid',!on);
 $('#stop').onclick=()=>{
+  try{sessionStorage.setItem('closed',1)}catch{}
+  video(false); if(ready) yt.pauseVideo(); state(false);
+};
+$('#bye').onclick=()=>{
   if(ready) yt.stopVideo();
   try{sessionStorage.setItem('closed',1)}catch{}
-  cur=null; body.classList.remove('live'); state(false); paint();
+  cur=null; body.classList.remove('live','novid'); state(false); paint();
 };
 
 /* ---------- install: Android offers its own prompt, iPhone needs the Share menu ---------- */
@@ -148,7 +155,7 @@ for(const e of ['wheel','touchmove']) $('#sing').addEventListener(e,()=>touched=
 
 async function play(a,n){
   if(!A) await catalog;
-  const same=cur&&cur.a===a; cur=last={a,n}; body.classList.add('live');
+  const same=cur&&cur.a===a; cur=last={a,n}; body.classList.add('live'); video(true);
   const s=A[a].tracks[n].s; hold=Date.now()+1500; say(''); paint(); bar(0); sing();
   if(!yt) return boot();
   if(!ready) return;
@@ -181,9 +188,10 @@ function boot(){
   window.onYouTubeIframeAPIReady=()=>{
     const v=A[last.a].video, s=start();
     yt=new YT.Player('yt',{videoId:v,playerVars:{autoplay:1,mute:quiet?1:0,start:s,playsinline:1,rel:0},events:{
-      onReady(){ready=true;if(!cur) return yt.stopVideo();quiet?yt.mute():yt.unMute();A[cur.a].video!==v||start()!==s?yt.loadVideoById({videoId:A[cur.a].video,startSeconds:start()}):yt.playVideo()},
+      onReady(){ready=true;if(!cur) return yt.stopVideo();quiet?yt.mute():yt.unMute();if(body.classList.contains('novid')) return yt.pauseVideo();A[cur.a].video!==v||start()!==s?yt.loadVideoById({videoId:A[cur.a].video,startSeconds:start()}):yt.playVideo()},
       onStateChange(e){
         if(!cur) return;
+        if(e.data===1&&body.classList.contains('novid')) return yt.pauseVideo();
         if(e.data===1||e.data===2) state(e.data===1);
         if(e.data===0){state(false);play((cur.a+1)%A.length,0)}
       },
@@ -215,7 +223,7 @@ addEventListener('click',async e=>{
   if(c) return navigator.clipboard.writeText(location.origin+location.pathname).then(()=>{c.textContent='Link copied';setTimeout(()=>c.textContent='Copy link',1800)},()=>prompt('Copy this link',location.href));
   if(l&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go(l.href)}
 });
-$('#pp').onclick=()=>{if(!ready){if(!yt) boot();return} body.classList.contains('playing')?yt.pauseVideo():yt.playVideo()};
+$('#pp').onclick=()=>{video(true);if(!ready){if(!yt) boot();return} body.classList.contains('playing')?yt.pauseVideo():yt.playVideo()};
 $('#size').onclick=e=>{if(dock.matches) return open();const on=root.classList.toggle('big');$('#size').setAttribute('aria-pressed',on);$('#size').setAttribute('aria-label',on?'Smaller player':'Larger player')};
 $('#next').onclick=()=>play(...after());
 $('#prev').onclick=()=>{

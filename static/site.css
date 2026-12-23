@@ -228,21 +228,21 @@ footer span{margin-right:auto;padding-block:6px}footer a{padding-block:6px}foote
 #grip{display:none}
 @media(max-width:1100px) and (min-height:501px),(max-width:699px){
   :root{--tab:env(safe-area-inset-bottom,0px)}
-  .live{padding-bottom:calc(76px + var(--tab))}
-  html:not(.full) .live .player{display:block;overflow:visible;inset:auto 8px calc(var(--tab) + 4px);height:58px;padding:0;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
-  html:not(.full) .player::before{display:none}
-  html:not(.full) .player::after{border-radius:inherit;background:color-mix(in srgb,var(--pbg,#17191F) 88%,#fff)}
-  html:not(.full) .ctl{height:58px;padding:0 6px 0 14px;column-gap:6px;align-content:center}
+  .live{padding-bottom:calc(84px + var(--tab))}
+  html:not(.full) .live .player{display:block;overflow:visible;inset:auto 8px calc(var(--tab) + 4px);height:66px;padding:0;border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+  html:not(.full) .player::before{inset:0;filter:blur(16px) saturate(1.7);opacity:1;clip-path:inset(0 round 14px)}
+  html:not(.full) .player::after{border-radius:inherit;background:linear-gradient(100deg,color-mix(in srgb,var(--pbg,#17191F) 74%,transparent),color-mix(in srgb,color-mix(in srgb,var(--pacc,var(--acc)) 34%,var(--pbg,#17191F)) 86%,transparent));box-shadow:inset 0 0 0 1px rgba(255,255,255,.13)}
+  html:not(.full) .ctl{height:66px;padding:0 10px 3px 9px;column-gap:6px;align-content:center}
   html:not(.full) .now a{line-height:1.3}
   html:not(.full) #song{font-size:.92rem}html:not(.full) #mix{font-size:.78rem;margin:0}
   html:not(.full) #size,html:not(.full) #lineNow:not([hidden]),html:not(.full) #prev,html:not(.full) .time span{display:none}
-  html:not(.full) .keys #pp{background:none;color:inherit;width:46px;height:46px}html:not(.full) .keys #pp svg{width:27px}
-  html:not(.full) .time{position:absolute;inset:auto 10px 0;display:block;margin:0;height:3px;pointer-events:none}
+  html:not(.full) .keys #pp{width:42px;height:42px}html:not(.full) .keys #pp svg{width:22px}html:not(.full) .keys button{width:40px}
+  html:not(.full) .time{position:absolute;inset:auto 14px 1px;display:block;margin:0;height:3px;pointer-events:none}
   html:not(.full) .time input{display:block;height:3px}
   html:not(.full) .time input::-webkit-slider-runnable-track{height:3px}
   html:not(.full) .time input::-webkit-slider-thumb{opacity:0}html:not(.full) .time input::-moz-range-thumb{opacity:0}
   html:not(.full) .msg{position:absolute;z-index:2;inset:0 100px 0 0;margin:0;padding:8px 14px;border-radius:10px;background:#23262D;font-size:.78rem;line-height:1.35}
-  html:not(.full) .screen{position:fixed;z-index:1;right:var(--vr,8px);bottom:min(var(--vb,calc(var(--tab) + 70px)),calc(100dvh - 244px));width:200px;height:236px;min-height:0;aspect-ratio:auto;border-radius:12px;background:#000;box-shadow:0 12px 34px rgba(0,0,0,.6);transition:right .32s var(--ease),bottom .32s var(--ease)}
+  html:not(.full) .screen{position:fixed;z-index:1;right:var(--vr,8px);bottom:min(var(--vb,calc(var(--tab) + 78px)),calc(100dvh - 244px));width:200px;height:236px;min-height:0;aspect-ratio:auto;border-radius:12px;background:#000;box-shadow:0 12px 34px rgba(0,0,0,.6);transition:right .32s var(--ease),bottom .32s var(--ease)}
   html:not(.full) .screen.left{right:var(--vr,calc(100% - 208px))}
   html:not(.full) .screen.held{transition:none}
   html:not(.full) .screen iframe{inset:36px 0 0;height:200px}
@@ -289,9 +289,19 @@ footer span{margin-right:auto;padding-block:6px}footer a{padding-block:6px}foote
 .muted #mute .on{display:none}.muted #mute .off,.muted #mute span{display:block}
 @media(max-width:1100px) and (min-height:501px),(max-width:699px){
   #mute{display:flex}
-  html:not(.full) .live .ctl{grid-template-columns:minmax(0,1fr) auto auto}
+  html:not(.full) .live .ctl{grid-template-columns:46px minmax(0,1fr) auto auto;column-gap:10px}
   .full .now{grid-column:1}.full #mute{align-self:center;margin-left:12px}
 }
+/* Slim bar: song picture with moving bars; the close button shows once the video is closed */
+.thumb,#bye{display:none}
+@media(max-width:1100px) and (min-height:501px),(max-width:699px){
+  html:not(.full) .thumb{display:block;position:relative;width:46px;height:46px;border-radius:9px;background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)),var(--pic) center/cover;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+  .thumb .bars{height:17px;gap:3px}.thumb .bars i{width:3px;background:#fff}
+  html:not(.full) .novid .screen,html:not(.full) .novid #mute{display:none}
+  html:not(.full) .novid #bye{display:grid}
+  #bye svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+}
+@media(max-width:360px){html:not(.full) .muted #mute span{display:none}html:not(.full) .muted #mute{padding:0 9px}}
 /* Search page */
 .browse h2{font-size:1.1rem;letter-spacing:-.02em;margin-bottom:14px}
 .browse ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
@@ -317,11 +327,11 @@ html:not(.ios) dialog .ios,.ios dialog .other{display:none}
 @media(max-width:760px) and (min-height:501px){
   :root{--tab:calc(56px + env(safe-area-inset-bottom,0px))}
   body{padding-bottom:var(--tab)}
-  .live{padding-bottom:calc(72px + var(--tab))}
+  .live{padding-bottom:calc(80px + var(--tab))}
   footer{border:0;padding-bottom:26px}
   .tabs{position:fixed;z-index:4;inset:auto 0 0;height:var(--tab);padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
   .tabs::before{content:"";position:absolute;z-index:-1;inset:-44px 0 0;pointer-events:none;background:linear-gradient(0deg,var(--bg) 0,color-mix(in srgb,var(--bg) 94%,transparent) 34%,color-mix(in srgb,var(--bg) 78%,transparent) 62%,transparent)}
-  .live .tabs::before{inset:-84px 0 0}
+  .live .tabs::before{inset:-92px 0 0}
   .tabs>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:.7rem;font-weight:600;line-height:1.2;color:var(--soft)}
   .tabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .tabs [aria-current]{color:var(--ink)}.tabs [aria-current] svg{stroke-width:2.8}
