@@ -169,7 +169,7 @@ function follow(t){
   lines[line]?.el.classList.remove('cur'); line=i; if(i<0) return;
   const el=lines[i].el, box=$('#sing'), one=$('#lineNow'); el.classList.add('cur');
   one.textContent=el.textContent; one.href=$('#song').href; one.hidden=false;
-  if(Date.now()-touched>4000) box.scrollTo({top:el.offsetTop-box.clientHeight*.3,behavior:calm?'auto':'smooth'});
+  if(Date.now()-touched>4000) box.scrollTo({top:el.offsetTop-Math.max(52,box.clientHeight*.3),behavior:calm?'auto':'smooth'});
 }
 for(const e of ['wheel','touchmove']) $('#sing').addEventListener(e,()=>touched=Date.now(),{passive:true});
 

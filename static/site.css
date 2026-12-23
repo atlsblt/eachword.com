@@ -392,4 +392,28 @@ html:not(.ios) dialog .ios,.ios dialog .other{display:none}
   .rows .to{text-decoration:none;font-size:.8rem}.rows time{display:none}
   .find input{border-radius:8px}
 }
+/* Full screen player, finish: coloured light, framed video, lyrics card */
+@media(max-width:1100px) and (min-height:501px),(max-width:699px){
+  .full .player{--card:color-mix(in srgb,var(--pacc,var(--acc)) 24%,var(--pbg,#17191F))}
+  .full .player::before{opacity:1;filter:blur(44px) saturate(1.9)}
+  .full .playing .player::before{animation:drift 22s ease-in-out infinite alternate}
+  .full .player::after{background:radial-gradient(120% 46% at 50% 24%,color-mix(in srgb,var(--pacc,var(--acc)) 30%,transparent),transparent 72%),linear-gradient(180deg,color-mix(in srgb,var(--pbg,#17191F) 52%,transparent),color-mix(in srgb,var(--pbg,#17191F) 90%,transparent) 66%)}
+  .full .screen{width:min(calc(100% - 28px),max(320px,calc((100dvh - 440px)*16/9)));min-height:0;margin-top:4px;border-radius:14px;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 20px 54px -10px color-mix(in srgb,var(--pacc,var(--acc)) 48%,transparent)}
+  .full .ctl{padding:18px 22px 14px}
+  .full #song{font-size:1.32rem}
+  .full .now #mix{display:block;font-size:.86rem;margin-top:2px}
+  .full .time input::-webkit-slider-runnable-track{box-shadow:0 0 14px color-mix(in srgb,var(--pacc,var(--acc)) 45%,transparent)}
+  .full .keys{gap:22px;margin-top:4px}
+  .full .keys button{width:50px;height:50px;background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+  .full .keys svg{width:24px}
+  .full .keys #pp{width:66px;height:66px;background:linear-gradient(145deg,color-mix(in srgb,var(--pacc,var(--acc)) 62%,#fff),var(--pacc,var(--acc)));box-shadow:0 10px 32px -4px color-mix(in srgb,var(--pacc,var(--acc)) 65%,transparent)}
+  .full .keys #pp svg{width:30px}
+  .full .keys #bye{display:none}
+  .full .sing{width:calc(100% - 28px);margin:4px auto 0;padding:0 18px 30vh;border-radius:18px 18px 0 0;background:var(--card);box-shadow:inset 0 1px 0 rgba(255,255,255,.16);-webkit-mask-image:none;mask-image:none}
+  .full .sing::before{content:"Lyrics";display:block;position:sticky;z-index:1;top:0;margin-inline:-18px;padding:13px 18px 12px;font-size:.82rem;font-weight:800;color:var(--pacc,var(--acc));background:linear-gradient(var(--card) 72%,transparent)}
+  .full .sing button,.full .sing p{font-size:1.02rem;font-weight:600;line-height:1.35;letter-spacing:-.01em;padding:6px 0;color:rgba(248,240,225,.68)}
+  .full .sing .cur{color:#fff;font-weight:700}
+}
+@media(max-height:640px){.full .keys #pp{width:54px;height:54px}.full .keys button{width:44px;height:44px}.full .ctl{padding-block:10px 8px}}
+@keyframes drift{to{transform:scale(1.18) translate(4%,-3%)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
