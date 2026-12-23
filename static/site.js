@@ -55,6 +55,7 @@ function full(on){
   if(on) video(true);
   if(on){lines[line]?.el.classList.remove('cur');line=-1;touched=0;$('#close').focus({preventScroll:true})}
   else $('#pp').focus({preventScroll:true});
+  seat();
 }
 /* The open player has its own history entry, so the phone's back button closes it */
 function open(){if(isFull()||!dock.matches) return;history.replaceState({y:scrollY},'');history.pushState({full:1},'');full(true)}
@@ -96,16 +97,39 @@ $('#share').onclick=()=>{
   for(const n of ['pointerup','pointercancel']) grip.addEventListener(n,drop);
 }
 /* X on the video hides it and pauses: YouTube does not allow sound from a hidden video. Play brings it back. */
-const video=on=>body.classList.toggle('novid',!on);
+const video=on=>{body.classList.toggle('novid',!on);seat()};
 $('#stop').onclick=()=>{
   try{sessionStorage.setItem('closed',1)}catch{}
   video(false); if(ready) yt.pauseVideo(); state(false);
 };
 $('#bye').onclick=()=>{
+  if(!body.classList.contains('novid')) return $('#stop').click();
   if(ready) yt.stopVideo();
   try{sessionStorage.setItem('closed',1)}catch{}
   cur=null; body.classList.remove('live','novid'); state(false); paint();
 };
+
+/* ---------- phones: the video is part of the page (cover place on its own album, else under the header) and sticks to the top edge on scroll ---------- */
+const phone=matchMedia('(max-width:760px) and (min-height:501px)');
+function seat(){
+  const box=$('.screen'), on=!!(cur&&A&&phone.matches&&!body.classList.contains('novid')), c=on&&location.pathname.split('/')[2]===A[cur.a].slug?$('.album .cover'):null;
+  const page=root.clientWidth, full=Math.min(260,Math.max(200,page*9/16)), main=$('main'), before=main.getBoundingClientRect().top;
+  let w=page, h=full, top=60;
+  root.style.setProperty('--room',Math.round(full)+'px');
+  if(body.classList.contains('roomy')!==(on&&!c)){
+    body.classList.toggle('roomy',on&&!c);
+    if(scrollY>60) scrollBy({top:main.getBoundingClientRect().top-before,behavior:'instant'});
+  }
+  if(c){
+    const r=c.getBoundingClientRect();
+    w=Math.min(460,page-2*parseFloat(getComputedStyle($('.album')).paddingLeft)); h=Math.max(200,w*9/16); top=r.top+scrollY+(r.height-h)/2;
+  }
+  const pin=on&&scrollY>top; if(pin){w=page;h=full}
+  if(on) for(const [k,v] of [['--dt',top],['--dl',(page-w)/2],['--dw',w],['--dh',h]]) box.style.setProperty(k,Math.round(v)+'px');
+  box.classList.toggle('docked',on); box.classList.toggle('pinned',pin); box.classList.toggle('wide',on&&!c);
+  $$('.cover.under').forEach(e=>e!==c&&e.classList.remove('under')); c?.classList.add('under');
+}
+addEventListener('scroll',seat,{passive:true}); addEventListener('resize',seat);
 
 /* ---------- liked songs: song addresses in this browser's storage, newest first ---------- */
 try{likes=JSON.parse(localStorage.getItem('likes'))||[]}catch{}
@@ -139,6 +163,7 @@ function like(s){
 const find=k=>{const [m,n]=k.split('/');return [A.findIndex(a=>a.slug===m),+n]}, spot=()=>queue.indexOf(A[cur.a].slug+'/'+cur.n);
 const after=()=>queue?find(queue[(spot()+1)%queue.length]):cur.n<A[cur.a].tracks.length-1?[cur.a,cur.n+1]:[(cur.a+1)%A.length,0];
 function paint(){
+  seat();
   $$('[data-song]').forEach(el=>el.classList.toggle('on-air',!!cur&&el.dataset.song===A[cur.a].slug+'/'+cur.n));
   $$('[data-mix]').forEach(el=>el.classList.toggle('on-air',!!cur&&el.dataset.mix===A[cur.a].slug));
   if(!cur) return;
