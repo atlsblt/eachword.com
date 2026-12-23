@@ -133,7 +133,7 @@ main:focus{outline:0}
 .player::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--pbg,#17191F) 35%,transparent),color-mix(in srgb,var(--pbg,#17191F) 88%,transparent) 62%)}
 .screen{position:relative;flex:none;aspect-ratio:16/9;margin:18px 18px 0;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 24px 50px -18px rgba(0,0,0,.85)}
 .screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.ctl{position:relative;z-index:1;flex:none;padding:18px 26px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto}
+.ctl{position:relative;z-index:1;flex:none;padding:18px 26px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto auto}
 .now a{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .now a:hover{color:var(--pacc,var(--acc))}
 #song{font-weight:800;font-size:1.4rem;line-height:1.25;letter-spacing:-.025em}
@@ -302,6 +302,21 @@ footer span{margin-right:auto;padding-block:6px}footer a{padding-block:6px}foote
   #bye svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 }
 @media(max-width:360px){html:not(.full) .muted #mute span{display:none}html:not(.full) .muted #mute{padding:0 9px}}
+/* Hearts */
+.like{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}
+.like svg{width:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;transition:transform .25s var(--ease)}
+.like:hover svg{transform:scale(1.12)}
+.like.yes{color:var(--pacc,var(--acc))}.like.yes svg{fill:currentColor;animation:pop .35s var(--ease)}
+@keyframes pop{40%{transform:scale(1.35)}}
+.rows .like{position:relative;z-index:1}.likes .to{display:none}
+.likes .play{min-width:110px}
+#grip .like{display:none}
+@media(min-width:1101px){.muted #mute{grid-column:1/-1;margin-top:10px}}
+@media(max-width:1100px) and (min-height:501px),(max-width:699px){
+  html:not(.full) .ctl .like{display:none}
+  html:not(.full) #grip .like{display:grid;position:absolute;left:0;top:0;width:46px;height:36px}#grip .like svg{width:19px}
+  .full .ctl .like{align-self:center}.full #mute{margin-left:0}
+}
 /* Search page */
 .browse h2{font-size:1.1rem;letter-spacing:-.02em;margin-bottom:14px}
 .browse ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}

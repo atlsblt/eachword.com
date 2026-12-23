@@ -4,7 +4,7 @@ const root=document.documentElement, body=document.body;
 const PLAY='M7 4.5v15l12.5-7.5z', PAUSE='M7 5h3.6v14H7zM13.4 5H17v14h-3.6z';
 const fmt=n=>{n=Math.max(0,Math.floor(n));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let A=null, cur=null, last=null, quiet=false, yt=null, ready=false, drag=false, hold=0, words={}, lines=[], line=-1, touched=0;
+let A=null, cur=null, last=null, quiet=false, queue=null, likes=[], yt=null, ready=false, drag=false, hold=0, words={}, lines=[], line=-1, touched=0;
 const catalog=fetch(root.dataset.catalog).then(r=>r.json()).then(d=>A=d);
 
 /* ---------- pages: links swap the content so the music keeps playing ---------- */
@@ -28,6 +28,7 @@ async function go(href,push=true,y=0){
   if(u.hash&&!y) $(u.hash)?.scrollIntoView();
 }
 function wire(){
+  showLikes();
   /* ?t=SECONDS (from search results) makes Play start at that song */
   const at=new URLSearchParams(location.search).get('t'), main=$('.hero .play');
   if(at&&main) catalog.then(()=>{const [m]=main.dataset.play.split('/'), a=A.find(x=>x.slug===m); main.dataset.play=m+'/'+Math.max(0,a.tracks.findLastIndex(x=>x.s<=+at))});
@@ -106,6 +107,23 @@ $('#bye').onclick=()=>{
   cur=null; body.classList.remove('live','novid'); state(false); paint();
 };
 
+/* ---------- liked songs: song addresses in this browser's storage, newest first ---------- */
+try{likes=JSON.parse(localStorage.getItem('likes'))||[]}catch{}
+function showLikes(){
+  $$('[data-like]').forEach(b=>{const on=likes.includes(b.dataset.like);b.classList.toggle('yes',on);b.setAttribute('aria-pressed',on)});
+  const box=$('#liked'); if(!box) return;
+  const rows=new Map($$('li',box).map(li=>[$('[data-like]',li).dataset.like,li])), mine=likes.map(s=>rows.get(s)).filter(Boolean);
+  rows.forEach(li=>li.hidden=true); mine.forEach(li=>{li.hidden=false;box.append(li)});
+  $('#likedNone').hidden=mine.length>0; $('#likedPlay').hidden=!mine.length; $('#likedPlay').dataset.play=mine[0]?.dataset.song||'';
+  $('#likedCount').textContent=mine.length?mine.length+(mine.length===1?' song':' songs')+', kept on this device':'';
+}
+function like(s){
+  if(!s) return;
+  likes=likes.includes(s)?likes.filter(x=>x!==s):[s,...likes];
+  try{localStorage.setItem('likes',JSON.stringify(likes))}catch{}
+  navigator.storage?.persist?.().catch(()=>{}); showLikes();
+}
+
 /* ---------- install: Android offers its own prompt, iPhone needs the Share menu ---------- */
 { let ask=null; const sheet=$('#install');
   if(matchMedia('(display-mode:standalone)').matches||navigator.standalone) root.classList.add('app');
@@ -117,13 +135,15 @@ $('#bye').onclick=()=>{
 }
 
 /* ---------- player ---------- */
-const after=()=>cur.n<A[cur.a].tracks.length-1?[cur.a,cur.n+1]:[(cur.a+1)%A.length,0];
+/* Songs started from the liked list follow that list; everything else follows the mix */
+const find=k=>{const [m,n]=k.split('/');return [A.findIndex(a=>a.slug===m),+n]}, spot=()=>queue.indexOf(A[cur.a].slug+'/'+cur.n);
+const after=()=>queue?find(queue[(spot()+1)%queue.length]):cur.n<A[cur.a].tracks.length-1?[cur.a,cur.n+1]:[(cur.a+1)%A.length,0];
 function paint(){
   $$('[data-song]').forEach(el=>el.classList.toggle('on-air',!!cur&&el.dataset.song===A[cur.a].slug+'/'+cur.n));
   $$('[data-mix]').forEach(el=>el.classList.toggle('on-air',!!cur&&el.dataset.mix===A[cur.a].slug));
   if(!cur) return;
   const a=A[cur.a], t=a.tracks[cur.n], p=$('.player');
-  $('#song').textContent=t.t; $('#song').href='/songs/'+t.slug; $('#mix').textContent=$('#from').textContent=a.name; $('#mix').href='/mixes/'+a.slug;
+  $('#song').textContent=t.t; $('#song').href='/songs/'+t.slug; $('#mix').textContent=a.name; $('#from').textContent=queue?'Liked songs':a.name; $$('.player [data-like]').forEach(b=>b.dataset.like=t.slug); showLikes(); $('#mix').href='/mixes/'+a.slug;
   $('#end').textContent=fmt(t.e-t.s); $('#seek').max=t.e-t.s;
   p.style.setProperty('--pbg',a.panel); p.style.setProperty('--pic',`url(/img/${a.slug}-${cur.n+1}-s.webp)`); p.style.setProperty('--pacc',a.acc);
 }
@@ -174,7 +194,7 @@ $('#mute').onclick=()=>sound(quiet);
 /* Phones and tablets: start something quietly. Home and lists get a random song, a mix page one of its own, a song page that song. */
 async function greet(){
   let closed; try{closed=sessionStorage.getItem('closed')}catch{}
-  if(closed||calm||!dock.matches||navigator.connection?.saveData||/^\/privacy/.test(location.pathname)||$('meta[name=robots][content*=noindex]')&&!/^\/(search|songs)/.test(location.pathname)) return;
+  if(closed||calm||!dock.matches||navigator.connection?.saveData||/^\/privacy/.test(location.pathname)||$('meta[name=robots][content*=noindex]')&&!/^\/(search|songs|liked)/.test(location.pathname)) return;
   await catalog; if(cur) return;
   const own=location.pathname.match(/^\/(mixes|songs)\/./)&&$('.hero .play')?.dataset.play.split('/'), any=n=>Math.floor(Math.random()*n);
   const a=own?A.findIndex(x=>x.slug===own[0]):any(A.length), n=own&&(/^\/songs/.test(location.pathname)||location.search.includes('t='))?+own[1]:any(A[a].tracks.length);
@@ -193,7 +213,7 @@ function boot(){
         if(!cur) return;
         if(e.data===1&&body.classList.contains('novid')) return yt.pauseVideo();
         if(e.data===1||e.data===2) state(e.data===1);
-        if(e.data===0){state(false);play((cur.a+1)%A.length,0)}
+        if(e.data===0){state(false);play(...after())}
       },
       onError(){state(false);say('This mix cannot play here right now. Try it on YouTube.')}
     }});
@@ -208,17 +228,19 @@ setInterval(()=>{
   if(!cur||!ready||drag||Date.now()<hold) return;
   const t=yt.getCurrentTime(), tr=A[cur.a].tracks;
   let n=tr.findIndex(x=>t<x.e); if(n<0) n=tr.length-1;
+  if(n!==cur.n&&queue){const e=tr[cur.n].e; if(t>=e&&t<e+3) return play(...after()); queue=null}
   if(n!==cur.n){cur.n=n;paint();sing()}
   bar(t-tr[n].s); follow(t);
   if(yt.isMuted()!==quiet){quiet=!quiet;showSound()}
 },200);
 
 addEventListener('click',async e=>{
+  const h=e.target.closest('[data-like]'); if(h) return like(h.dataset.like);
   const p=e.target.closest('[data-play]'), c=e.target.closest('[data-copy]'), l=e.target.closest('a[href^="/"]');
   if(dock.matches&&!isFull()&&e.target.closest('.ctl')&&!e.target.closest('button,input')){e.preventDefault();return open()}
   if(p){
     if(!A) await catalog;
-    const [m,n]=p.dataset.play.split('/'); sound(true); play(A.findIndex(a=>a.slug===m),+n); return open();
+    const [m,n]=p.dataset.play.split('/'); sound(true); queue=p.closest('.likes')?$$('#liked li:not([hidden])').map(li=>li.dataset.song):null; play(A.findIndex(a=>a.slug===m),+n); return open();
   }
   if(c) return navigator.clipboard.writeText(location.origin+location.pathname).then(()=>{c.textContent='Link copied';setTimeout(()=>c.textContent='Copy link',1800)},()=>prompt('Copy this link',location.href));
   if(l&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go(l.href)}
@@ -228,6 +250,7 @@ $('#size').onclick=e=>{if(dock.matches) return open();const on=root.classList.to
 $('#next').onclick=()=>play(...after());
 $('#prev').onclick=()=>{
   if(+$('#seek').value>3) return play(cur.a,cur.n);
+  if(queue) return play(...find(queue[(spot()-1+queue.length)%queue.length]));
   if(cur.n>0) return play(cur.a,cur.n-1);
   const a=(cur.a-1+A.length)%A.length; play(a,A[a].tracks.length-1)};
 $('#seek').oninput=e=>{drag=true;bar(+e.target.value)};
