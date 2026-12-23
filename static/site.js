@@ -4,7 +4,7 @@ const root=document.documentElement, body=document.body;
 const PLAY='M7 4.5v15l12.5-7.5z', PAUSE='M7 5h3.6v14H7zM13.4 5H17v14h-3.6z';
 const fmt=n=>{n=Math.max(0,Math.floor(n));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let A=null, cur=null, last=null, yt=null, ready=false, drag=false, hold=0, words={}, lines=[], line=-1, touched=0;
+let A=null, cur=null, last=null, quiet=false, yt=null, ready=false, drag=false, hold=0, words={}, lines=[], line=-1, touched=0;
 const catalog=fetch(root.dataset.catalog).then(r=>r.json()).then(d=>A=d);
 
 /* ---------- pages: links swap the content so the music keeps playing ---------- */
@@ -36,7 +36,7 @@ function wire(){
   const run=()=>{
     const w=q.value.toLowerCase().trim().split(/\s+/).filter(Boolean); let n=0;
     items.forEach(i=>{const ok=(w.length>0||!tiles)&&w.every(x=>i.dataset.s.includes(x));i.hidden=!ok;n+=ok});
-    if(tiles) tiles.hidden=w.length>0;
+    if(tiles) tiles.hidden=$('.latest').hidden=w.length>0;
     $('#none').hidden=n>0||!w.length;
   };
   q.value=new URLSearchParams(location.search).get('q')||'';
@@ -95,6 +95,7 @@ $('#share').onclick=()=>{
 }
 $('#stop').onclick=()=>{
   if(ready) yt.stopVideo();
+  try{sessionStorage.setItem('closed',1)}catch{}
   cur=null; body.classList.remove('live'); state(false); paint();
 };
 
@@ -153,14 +154,34 @@ async function play(a,n){
   if(!ready) return;
   if(same){yt.seekTo(s,true);yt.playVideo()} else yt.loadVideoById({videoId:A[a].video,startSeconds:s});
 }
-/* YouTube loads only after the first press on play */
+/* sound: a song that started by itself is silent until Unmute or until the visitor picks a song */
+function showSound(){body.classList.toggle('muted',quiet);$('#mute').setAttribute('aria-label',quiet?'Unmute':'Mute')}
+function sound(on){
+  quiet=!on; showSound(); if(!ready) return;
+  if(!on) return yt.mute();
+  const was=body.classList.contains('playing'); yt.unMute();
+  /* some phones pause a video that gets its sound back */
+  if(was) setTimeout(()=>{if(cur&&!quiet&&yt.getPlayerState()===2) yt.playVideo()},400);
+}
+$('#mute').onclick=()=>sound(quiet);
+/* Phones and tablets: start something quietly. Home and lists get a random song, a mix page one of its own, a song page that song. */
+async function greet(){
+  let closed; try{closed=sessionStorage.getItem('closed')}catch{}
+  if(closed||calm||!dock.matches||navigator.connection?.saveData||/^\/privacy/.test(location.pathname)||$('meta[name=robots][content*=noindex]')&&!/^\/(search|songs)/.test(location.pathname)) return;
+  await catalog; if(cur) return;
+  const own=location.pathname.match(/^\/(mixes|songs)\/./)&&$('.hero .play')?.dataset.play.split('/'), any=n=>Math.floor(Math.random()*n);
+  const a=own?A.findIndex(x=>x.slug===own[0]):any(A.length), n=own&&(/^\/songs/.test(location.pathname)||location.search.includes('t='))?+own[1]:any(A[a].tracks.length);
+  quiet=true; showSound(); play(a,n);
+}
+{ const soon=()=>setTimeout(greet,1200); document.readyState==='complete'?soon():addEventListener('load',soon) }
+/* YouTube loads on the first play */
 function boot(){
   yt=true;
   const start=()=>A[last.a].tracks[last.n].s;
   window.onYouTubeIframeAPIReady=()=>{
     const v=A[last.a].video, s=start();
-    yt=new YT.Player('yt',{videoId:v,playerVars:{autoplay:1,start:s,playsinline:1,rel:0},events:{
-      onReady(){ready=true;if(!cur) return yt.stopVideo();A[cur.a].video!==v||start()!==s?yt.loadVideoById({videoId:A[cur.a].video,startSeconds:start()}):yt.playVideo()},
+    yt=new YT.Player('yt',{videoId:v,playerVars:{autoplay:1,mute:quiet?1:0,start:s,playsinline:1,rel:0},events:{
+      onReady(){ready=true;if(!cur) return yt.stopVideo();quiet?yt.mute():yt.unMute();A[cur.a].video!==v||start()!==s?yt.loadVideoById({videoId:A[cur.a].video,startSeconds:start()}):yt.playVideo()},
       onStateChange(e){
         if(!cur) return;
         if(e.data===1||e.data===2) state(e.data===1);
@@ -181,6 +202,7 @@ setInterval(()=>{
   let n=tr.findIndex(x=>t<x.e); if(n<0) n=tr.length-1;
   if(n!==cur.n){cur.n=n;paint();sing()}
   bar(t-tr[n].s); follow(t);
+  if(yt.isMuted()!==quiet){quiet=!quiet;showSound()}
 },200);
 
 addEventListener('click',async e=>{
@@ -188,7 +210,7 @@ addEventListener('click',async e=>{
   if(dock.matches&&!isFull()&&e.target.closest('.ctl')&&!e.target.closest('button,input')){e.preventDefault();return open()}
   if(p){
     if(!A) await catalog;
-    const [m,n]=p.dataset.play.split('/'); play(A.findIndex(a=>a.slug===m),+n); return open();
+    const [m,n]=p.dataset.play.split('/'); sound(true); play(A.findIndex(a=>a.slug===m),+n); return open();
   }
   if(c) return navigator.clipboard.writeText(location.origin+location.pathname).then(()=>{c.textContent='Link copied';setTimeout(()=>c.textContent='Copy link',1800)},()=>prompt('Copy this link',location.href));
   if(l&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go(l.href)}
